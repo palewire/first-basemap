@@ -1,0 +1,7 @@
+# These shell style notes come from the Planetiler workflow, which does real
+# work on a paid EC2 machine. It is left as written, so the notes are ignored.
+paths:
+  .github/workflows/build-planetiler.yaml:
+    ignore:
+      - 'SC2086'
+      - 'SC2129'

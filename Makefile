@@ -35,7 +35,8 @@ all: $(CONTOUR_POLYGONS_PMTILES)
 	@echo "    url: 'pmtiles://./$(CONTOUR_POLYGONS_PMTILES)'"
 	@echo "  });"
 
-check:
+# Check that the tools the tutorial uses are installed
+tool-check:
 	@echo "Checking dependencies..."
 	@command -v curl >/dev/null 2>&1 || (echo "ERROR: curl not found" && exit 1)
 	@command -v gdal_calc.py >/dev/null 2>&1 || (echo "ERROR: GDAL Python tools not found" && exit 1)
@@ -186,4 +187,76 @@ serve:
 	@rm -rf docs/_build
 	@cd docs && $(UV) make livehtml
 
-.PHONY: all check both upload upload-both s3-list clean distclean serve
+.PHONY: all tool-check both upload upload-both s3-list clean distclean serve
+
+# ---------------------------------------------------------------------------
+# Development checks (from palewire/python-open-source-template)
+# ---------------------------------------------------------------------------
+
+UV_CMD ?= uv
+PYTHON_CMD ?= python3
+# uv stops with "No environment file found" when UV_ENV_FILE names a missing
+# file. Skip dotenv loading only when the file uv would read is missing.
+ENV_FILE := $(or $(UV_ENV_FILE),.env)
+EMPTY :=
+SPACE := $(EMPTY) $(EMPTY)
+ENV_FILE_ESCAPED := $(subst $(SPACE),\$(SPACE),$(ENV_FILE))
+RUN = $(UV_CMD) run $(if $(wildcard $(ENV_FILE_ESCAPED)),,--no-env-file)
+
+help: ## Show development commands
+	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "%-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+bootstrap: ## Prepare this checkout and install locked dependencies
+	$(PYTHON_CMD) scripts/worktree_bootstrap.py --uv "$(UV_CMD)"
+	$(MAKE) link-skills
+
+link-skills: ## Link .claude/skills to .github/skills so Claude Code finds the project skills
+	@if [ -e .claude/skills ] && [ ! -L .claude/skills ]; then \
+		echo ".claude/skills is a real folder, not a link. Move it aside first, then run make link-skills again." >&2; \
+		exit 1; \
+	fi
+	mkdir -p .claude
+	ln -sfn ../.github/skills .claude/skills
+
+prune-worktrees: ## List finished worktrees that are safe to remove (ARGS=--apply removes them)
+	$(PYTHON_CMD) scripts/worktree_prune.py $(ARGS)
+
+install: ## Install all locked dependencies
+	$(UV_CMD) sync --all-groups --locked
+
+check: diff-check lint format-check type-check workflow-check suppression-check ## Run fast, non-mutating code checks
+
+verify: check docs-check ## Run all local CI checks
+
+diff-check: ## Check the diff for whitespace errors
+	git diff --check
+
+lint: ## Check code with Ruff
+	$(RUN) ruff check
+
+format-check: ## Check formatting with Ruff
+	$(RUN) ruff format --check
+
+format: ## Format code with Ruff
+	$(RUN) ruff format
+
+fix: ## Apply Ruff lint fixes and formatting
+	$(RUN) ruff check --fix
+	$(RUN) ruff format
+
+type-check: ## Check static types with ty
+	$(RUN) ty check
+
+workflow-check: ## Audit GitHub Actions workflows with Zizmor
+	$(RUN) zizmor .github/workflows
+
+suppression-check: ## Fail if lint or type-check suppressions grew past the baseline
+	$(RUN) python scripts/check_suppression_inventory.py
+
+docs-check: ## Build the tutorial and fail on warnings
+	$(RUN) sphinx-build -M html docs docs/_build -W --keep-going
+
+hooks: ## Run all pre-commit hooks (may modify files)
+	$(RUN) pre-commit run --all-files
+
+.PHONY: help bootstrap link-skills prune-worktrees install check verify diff-check lint format-check format fix type-check workflow-check suppression-check docs-check hooks

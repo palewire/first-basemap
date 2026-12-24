@@ -14,7 +14,7 @@ dependencies = [
     "sphinx",
     "sphinx-autobuild",
     "myst-parser",
-    "sphinx-palewire-theme",
+    "sphinx-palewire-theme>=0.2.0",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -24,7 +24,31 @@ classifiers = [
 [dependency-groups]
 dev = [
     "pre-commit",
+    "ruff",
+    "ty",
+    "zizmor",
 ]
 
 [tool.setuptools]
 packages = []
+
+[tool.ruff]
+target-version = "py313"
+# The tutorial has no Python source. Keep Ruff away from docs and any notebooks.
+extend-exclude = ["docs", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "W", "I", "UP", "S", "D"]
+ignore = ["E501", "S101"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"docs/conf.py" = ["D"]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+include = ["scripts"]

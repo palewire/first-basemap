@@ -31,6 +31,31 @@ make html           # Build HTML documentation
 make clean          # Clean build artifacts
 ```
 
+## Development Workflow
+
+Set up with `make bootstrap`. Then use:
+
+```sh
+make check   # Fast, non-mutating Ruff, ty, zizmor and suppression checks
+make verify  # Everything in `check` plus a strict build of the tutorial
+make help    # List every command
+```
+
+The root `Makefile` also holds the tutorial's own data commands (`all`, `tool-check`,
+`upload`, `clean` and so on). Those are part of the lesson. Leave them alone.
+
+- Never change tutorial text, the code samples students type, or the commands the
+  tutorial teaches just to satisfy a tool. Exclude the path in `pyproject.toml` instead.
+- Ruff skips `docs/` and notebooks. Codespell skips `docs/`.
+- `make check` includes a suppression check. Do not add `# noqa` or `# type: ignore`
+  comments to pass a check. Fix the code first.
+- The `build-tutorial` workflow publishes the tutorial to S3 on every push to `main`.
+  `build-planetiler` and `ec2-custom-runner-example` start paid EC2 machines. Do not
+  run, dispatch or edit them without approval.
+- Skills live in `.github/skills/`. `make link-skills` links them for Claude Code.
+- Work in a git worktree started from `origin/main`. Never use `git stash`.
+- Never commit `.env` files or credentials.
+
 ## External Resources
 
 - Tutorial Website: https://palewi.re/docs/first-basemap/
