@@ -48,3 +48,13 @@ jobs:
             --output "$RUNNER_TEMP/index.html" http://127.0.0.1:8000/ \
             && grep -q "First Basemap" "$RUNNER_TEMP/index.html" \
             || { cat "$RUNNER_TEMP/serve.log"; exit 1; }
+
+      - name: Check that the dev container still builds and sets up
+        run: |
+          docker build --tag devcontainer .devcontainer
+          docker run --rm --user vscode --volume "$PWD:/source:ro" devcontainer sh -ec '
+            git clone --quiet /source /tmp/repo 2>/dev/null || { git config --global --add safe.directory "*"; git clone --quiet /source /tmp/repo; }
+            cd /tmp/repo
+            uv sync --all-groups --locked
+            uv run pre-commit install --install-hooks
+          '
