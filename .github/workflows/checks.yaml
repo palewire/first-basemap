@@ -37,3 +37,14 @@ jobs:
 
       - name: Run checks
         run: make verify
+
+      - name: Check that the pre-commit hooks still install
+        run: uv run --no-env-file pre-commit install-hooks
+
+      - name: Check that the live preview server still starts
+        run: |
+          make serve > "$RUNNER_TEMP/serve.log" 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused \
+            --output "$RUNNER_TEMP/index.html" http://127.0.0.1:8000/ \
+            && grep -q "First Basemap" "$RUNNER_TEMP/index.html" \
+            || { cat "$RUNNER_TEMP/serve.log"; exit 1; }
